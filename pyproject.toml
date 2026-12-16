@@ -1,0 +1,44 @@
+# Author: Salman Malik
+[project]
+name = "portfolio-ops-agent"
+version = "1.0.0"
+description = "An agent for private equity portfolio operations that needs a manager's approval before it changes anything."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Salman Malik" }]
+dependencies = [
+    "anthropic>=2.21,<3",
+    "fastapi>=0.168,<1",
+    "langgraph>=1.3,<2",
+    "langgraph-checkpoint-postgres>=3.3,<4",
+    "mcp>=2.3,<3",
+    "psycopg[binary,pool]>=3.3,<4",
+    "pydantic>=2.14,<3",
+    "pydantic-settings>=2.16,<3",
+    "uvicorn>=0.58,<1",
+]
+
+[project.optional-dependencies]
+dev = ["httpx>=0.29", "pytest>=9", "pytest-asyncio>=1", "pyyaml>=6", "ruff>=0.17"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["portops"]
+
+[tool.setuptools.package-data]
+portops = ["sql/*.sql"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

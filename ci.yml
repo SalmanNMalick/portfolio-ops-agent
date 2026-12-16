@@ -1,0 +1,41 @@
+# Author: Salman Malik
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q
+
+  image:
+    runs-on: ubuntu-latest
+    env: { ANTHROPIC_API_KEY: not-used-in-this-job }
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose run --rm --build seed
+      - run: docker compose up -d --build
+      - run: |
+          for i in $(seq 30); do
+            curl -sf localhost:8000/approvals -H "Authorization: Bearer demo-manager" && exit 0
+            sleep 1
+          done
+          docker compose logs; exit 1

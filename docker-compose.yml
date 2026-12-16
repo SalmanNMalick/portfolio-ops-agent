@@ -1,0 +1,38 @@
+# Author: Salman Malik
+# Passwords here are for local use. Each service only gets the login it needs.
+services:
+  db:
+    image: postgres:17
+    environment: { POSTGRES_PASSWORD: postgres }
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: { test: pg_isready -U postgres, interval: 2s, retries: 20 }
+
+  # Resets the data each time it runs: docker compose run --rm seed
+  seed:
+    build: .
+    command: python -m portops.seed
+    profiles: [setup]
+    environment:
+      OPS_ADMIN_URL: postgresql://postgres:postgres@db:5432/portops
+    depends_on: { db: { condition: service_healthy } }
+
+  tools:
+    build: .
+    command: python -m portops.mcp_server
+    environment:
+      OPS_TOOLS_URL: postgresql://portops_tools:tools_dev@db:5432/portops
+      OPS_MCP_HOST: 0.0.0.0
+      OPS_MCP_ALLOWED_HOSTS: '["tools:9000"]'
+    depends_on: { db: { condition: service_healthy } }
+
+  app:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set it in .env}
+      OPS_API_URL: postgresql://portops_api:api_dev@db:5432/portops
+      OPS_MCP_URL: http://tools:9000/mcp
+    depends_on: { db: { condition: service_healthy }, tools: { condition: service_started } }
+
+volumes:
+  pgdata:
